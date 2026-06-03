@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>API Scanner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0f11;
+    --surface: #16181c;
+    --surface2: #1e2128;
+    --border: #2a2d35;
+    --border2: #353840;
+    --text: #e8eaf0;
+    --muted: #7a7f8e;
+    --accent: #5b8af5;
+    --accent-dim: #1e2d4a;
+    --green: #3ecf6e;
+    --green-dim: #0f2e1c;
+    --red: #f56565;
+    --red-dim: #2e1010;
+    --amber: #f5a623;
+    --amber-dim: #2e1f0a;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+    --radius: 8px;
+    --radius-lg: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    min-height: 100vh;
+    display: flex;
+  }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    width: 260px;
+    min-width: 260px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+  }
+
+  .sidebar-logo {
+    padding: 20px 20px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo-mark {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .logo-icon svg { width: 18px; height: 18px; fill: white; }
+
+  .logo-text { font-size: 15px; font-weight: 600; letter-spacing: -0.3px; }
+  .logo-sub  { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+  .nav {
+    flex: 1;
+    padding: 12px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 12px;
+    border-radius: var(--radius);
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 13.5px;
+    transition: all 0.15s;
+    border: none; background: none; width: 100%; text-align: left;
+  }
+
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+  .nav-item.active { background: var(--accent-dim); color: var(--accent); }
+
+  .nav-item svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+  .nav-section {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: var(--muted);
+    padding: 10px 12px 4px;
+    font-weight: 600;
+  }
+
+  .status-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+
+  .dot-green  { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .dot-gray   { background: var(--muted); }
+  .dot-amber  { background: var(--amber); }
+
+  /* ── Main ── */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .topbar {
+    padding: 16px 28px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+    position: sticky; top: 0; z-index: 10;
+  }
+
+  .page-title { font-size: 16px; font-weight: 600; }
+  .page-sub   { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* ── Panels ── */
+  .panel { display: none; flex-direction: column; flex: 1; padding: 28px; gap: 20px; overflow-y: auto; }
+  .panel.active { display: flex; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px 22px;
+  }
+
+  .card-title {
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--muted);
+    margin-bottom: 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .card-title svg { width: 14px; height: 14px; }
+
+  label { font-size: 12.5px; color: var(--muted); display: block; margin-bottom: 6px; }
+
+  input[type=text], input[type=password], textarea {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    padding: 9px 12px;
+    outline: none;
+    transition: border 0.15s;
+  }
+
+  input[type=text]:focus, input[type=password]:focus, textarea:focus {
+    border-color: var(--accent);
+  }
+
+  textarea { min-height: 110px; resize: vertical; line-height: 1.6; }
+
+  .row { display: flex; gap: 12px; align-items: flex-end; }
+  .row > * { flex: 1; }
+
+  /* ── Buttons ── */
+  .btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 9px 16px;
+    border-radius: var(--radius);
+    font-family: var(--sans);
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid var(--border2);
+    background: var(--surface2);
+    color: var(--text);
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn:active { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+  }
+
+  .btn-primary:hover { background: #4a79e3; border-color: #4a79e3; color: white; }
+
+  .btn svg { width: 15px; height: 15px; }
+
+  /* ── Tag input ── */
+  .tag-input-wrapper {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 7px 10px;
+    display: flex; flex-wrap: wrap; gap: 6px;
+    min-height: 42px;
+    cursor: text;
+    transition: border 0.15s;
+  }
+
+  .tag-input-wrapper:focus-within { border-color: var(--accent); }
+
+  .tag {
+    background: var(--accent-dim);
+    color: var(--accent);
+    border-radius: 5px;
+    padding: 2px 8px 2px 10px;
+    font-family: var(--mono);
+    font-size: 12px;
+    display: flex; align-items: center; gap: 5px;
+    white-space: nowrap;
+  }
+
+  .tag button {
+    background: none; border: none; cursor: pointer;
+    color: inherit; opacity: 0.6; font-size: 14px;
+    padding: 0 1px; line-height: 1;
+  }
+
+  .tag button:hover { opacity: 1; }
+
+  .tag-raw-input {
+    border: none; background: none; outline: none;
+    font-family: var(--mono); font-size: 13px;
+    color: var(--text); flex: 1; min-width: 140px;
+    padding: 1px 2px;
+  }
+
+  /* ── Log output ── */
+  .log {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.7;
+    min-height: 80px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    color: var(--muted);
+    max-height: 300px;
+    overflow-y: auto;
+  }
+
+  .log .ok  { color: var(--green); }
+  .log .err { color: var(--red); }
+  .log .info{ color: var(--accent); }
+
+  /* ── Results ── */
+  .results-grid { display: flex; flex-direction: column; gap: 16px; }
+
+  .result-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+
+  .result-header {
+    padding: 14px 18px;
+    display: flex; align-items: center; gap: 10px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .result-header:hover { background: var(--surface2); }
+
+  .result-badge {
+    font-size: 11px; font-weight: 600;
+    padding: 3px 9px; border-radius: 20px;
+    font-family: var(--mono);
+    letter-spacing: 0.3px;
+  }
+
+  .badge-found    { background: var(--green-dim); color: var(--green); }
+  .badge-notfound { background: var(--red-dim); color: var(--red); }
+
+  .result-endpoint {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 500;
+    flex: 1;
+  }
+
+  .result-summary { font-size: 12px; color: var(--muted); margin-left: auto; }
+
+  .result-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+  .result-body.hidden { display: none; }
+
+  .usage-block {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .usage-header {
+    padding: 10px 14px;
+    display: flex; align-items: center; gap: 8px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap; gap: 6px 10px;
+  }
+
+  .method-badge {
+    font-family: var(--mono);
+    font-size: 11px; font-weight: 600;
+    padding: 2px 8px; border-radius: 4px;
+    background: var(--accent-dim); color: var(--accent);
+  }
+
+  .file-path {
+    font-family: var(--mono);
+    font-size: 12px; color: var(--muted);
+  }
+
+  .fn-name {
+    font-family: var(--mono);
+    font-size: 12px; color: var(--amber);
+    margin-left: auto;
+  }
+
+  .endpoint-path {
+    width: 100%;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+    padding-top: 2px;
+    word-break: break-all;
+  }
+
+  .usage-body { padding: 12px 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+  .kv-section h4 {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px;
+    color: var(--muted); margin-bottom: 8px; font-weight: 600;
+  }
+
+  .kv-row {
+    display: flex; gap: 6px; align-items: flex-start;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 12.5px;
+  }
+
+  .kv-row:last-child { border-bottom: none; }
+
+  .kv-key {
+    font-family: var(--mono);
+    color: var(--accent);
+    min-width: 100px;
+    flex-shrink: 0;
+  }
+
+  .kv-val { color: var(--muted); line-height: 1.5; }
+
+  .empty-state {
+    text-align: center; padding: 60px 20px;
+    color: var(--muted); font-size: 13px;
+  }
+
+  .empty-state svg {
+    width: 40px; height: 40px; margin-bottom: 12px;
+    opacity: 0.3; display: block; margin: 0 auto 12px;
+  }
+
+  /* ── Spinner ── */
+  .spinner {
+    display: inline-block;
+    width: 14px; height: 14px;
+    border: 2px solid rgba(91,138,245,0.3);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Checkbox ── */
+  .checkbox-row {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; color: var(--muted); cursor: pointer;
+  }
+
+  input[type=checkbox] { accent-color: var(--accent); width: 14px; height: 14px; cursor: pointer; }
+
+  /* ── Stats bar ── */
+  .stats-bar {
+    display: flex; gap: 16px; padding: 12px 18px;
+    background: var(--surface2); border-radius: var(--radius);
+    flex-wrap: wrap;
+  }
+
+  .stat { display: flex; flex-direction: column; gap: 2px; }
+  .stat-val { font-size: 20px; font-weight: 600; }
+  .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
+
+  .stat-val.green { color: var(--green); }
+  .stat-val.red   { color: var(--red); }
+  .stat-val.blue  { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-mark">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+      </div>
+      <div>
+        <div class="logo-text">API Scanner</div>
+        <div class="logo-sub">Repo intelligence tool</div>
+      </div>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <div class="nav-section">Workflow</div>
+
+    <button class="nav-item active" onclick="showPanel('index')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h18v4H3zM3 10h18v4H3zM3 17h18v4H3z"/></svg>
+      Index Repo
+      <span class="status-dot" id="dot-index"></span>
+    </button>
+
+    <button class="nav-item" onclick="showPanel('query')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      Query Endpoints
+    </button>
+
+    <button class="nav-item" onclick="showPanel('results')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      Results
+      <span id="results-count" style="margin-left:auto;background:var(--accent-dim);color:var(--accent);font-size:11px;padding:1px 7px;border-radius:10px;display:none"></span>
+    </button>
+
+    <div class="nav-section" style="margin-top:8px">Config</div>
+
+    <button class="nav-item" onclick="showPanel('settings')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+      Runtime
+    </button>
+  </nav>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="topbar">
+    <div>
+      <div class="page-title" id="topbar-title">Index Repository</div>
+      <div class="page-sub" id="topbar-sub">Scan your codebase and build the search index</div>
+    </div>
+    <div id="index-status-badge" style="display:none;font-size:12px;padding:4px 12px;border-radius:20px;background:var(--green-dim);color:var(--green);font-weight:600;">
+      ✓ Index ready
+    </div>
+  </div>
+
+  <!-- INDEX PANEL -->
+  <div class="panel active" id="panel-index">
+    <div class="card">
+      <div class="card-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        Repository Path
+      </div>
+      <label>One or more absolute repo paths. Add one per line or comma-separated.</label>
+      <div class="row">
+        <textarea id="repo-path" placeholder="/Users/you/projects/my-service&#10;/Users/you/projects/billing-service"></textarea>
+        <button class="btn btn-primary" id="index-btn" onclick="runIndex()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          Run Indexer
+        </button>
+      </div>
+      <div style="margin-top:12px">
+        <label class="checkbox-row">
+          <input type="checkbox" id="reset-chk">
+          Reset existing index before scanning
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 12h8M12 8v8"/></svg>
+        Output Log
+      </div>
+      <div class="log" id="index-log">Ready. Enter one or more repo paths and click Run Indexer.</div>
+    </div>
+  </div>
+
+  <!-- QUERY PANEL -->
+  <div class="panel" id="panel-query">
+    <div class="card">
+      <div class="card-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        Endpoints to Search
+      </div>
+      <label>Type an endpoint and press Enter or comma to add (add 1–20 at once)</label>
+      <div class="tag-input-wrapper" id="tag-wrapper" onclick="document.getElementById('tag-input').focus()">
+        <input type="text" id="tag-input" class="tag-raw-input" placeholder="/api/v1/auth/login, /api/v2/payments/create …" />
+      </div>
+      <div style="margin-top:8px;font-size:12px;color:var(--muted)" id="tag-hint">0 endpoints added</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M13 12H3"/></svg>
+        Query Mode
+      </div>
+      <label class="checkbox-row">
+        <input type="checkbox" id="use-ollama-chk" checked>
+        Use local Ollama model to enrich static analysis
+      </label>
+      <div style="margin-top:10px;font-size:12px;color:var(--muted);line-height:1.7">
+        If unchecked, results come from deterministic Python analysis only. If checked, the app will also call your local Ollama server at <code style="background:var(--surface2);padding:1px 6px;border-radius:4px;font-family:var(--mono)">http://localhost:11434</code>.
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-primary" id="query-btn" onclick="runQuery()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        Scan Endpoints
+      </button>
+      <button class="btn" onclick="clearTags()">Clear all</button>
+    </div>
+
+    <div class="card" id="query-log-card" style="display:none">
+      <div class="card-title">Progress</div>
+      <div class="log" id="query-log"></div>
+    </div>
+  </div>
+
+  <!-- RESULTS PANEL -->
+  <div class="panel" id="panel-results">
+    <div id="results-empty" class="empty-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      No results yet. Run a query from the Query Endpoints tab.
+    </div>
+
+    <div id="results-content" style="display:none">
+      <div class="stats-bar" id="stats-bar"></div>
+      <div class="results-grid" id="results-grid" style="margin-top:4px"></div>
+    </div>
+  </div>
+
+  <!-- SETTINGS PANEL -->
+  <div class="panel" id="panel-settings">
+    <div class="card">
+      <div class="card-title">Local Model Runtime</div>
+      <label>This project is configured for local analysis plus optional Ollama enrichment.</label>
+      <div style="margin-top:12px;font-size:12.5px;color:var(--muted);line-height:1.7">
+        Start Ollama separately if you want LLM enrichment, for example:
+        <br><code style="background:var(--surface2);padding:1px 6px;border-radius:4px;font-family:var(--mono)">ollama run qwen2.5-coder:latest</code><br>
+        You can also override the runtime with <code style="background:var(--surface2);padding:1px 6px;border-radius:4px;font-family:var(--mono)">OLLAMA_URL</code> and <code style="background:var(--surface2);padding:1px 6px;border-radius:4px;font-family:var(--mono)">OLLAMA_MODEL</code>.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">How it works</div>
+      <div style="font-size:13px;color:var(--muted);line-height:1.8;display:flex;flex-direction:column;gap:8px">
+        <div><strong style="color:var(--text)">1. Index</strong> — Walks your repo, splits Python files into function-level chunks, embeds them with <code style="background:var(--surface2);padding:1px 5px;border-radius:4px;font-family:var(--mono);font-size:12px">sentence-transformers</code>, and stores in a local ChromaDB.</div>
+        <div><strong style="color:var(--text)">2. Query</strong> — Embeds your endpoint string, finds the most similar indexed code chunks, and prioritizes exact path matches.</div>
+        <div><strong style="color:var(--text)">3. Analyze</strong> — Extracts request/response shapes with Python AST analysis and can optionally ask your local Ollama model for extra matching help.</div>
+        <div><strong style="color:var(--text)">Data stays local</strong> — The vector DB lives on your disk, and optional enrichment goes only to your local Ollama server.</div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+const PAGES = {
+  index:    { title: 'Index Repository',    sub: 'Scan your codebase and build the search index' },
+  query:    { title: 'Query Endpoints',     sub: 'Search for API usage across indexed repos' },
+  results:  { title: 'Results',             sub: 'Request & response shapes found in your code' },
+  settings: { title: 'Runtime Settings',  sub: 'Control local analysis and optional Ollama enrichment' },
+}
+
+let tags = []
+let allResults = {}
+
+function showPanel(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'))
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'))
+  document.getElementById('panel-' + name).classList.add('active')
+  document.querySelectorAll('.nav-item')[['index','query','results','settings'].indexOf(name)].classList.add('active')
+  document.getElementById('topbar-title').textContent = PAGES[name].title
+  document.getElementById('topbar-sub').textContent   = PAGES[name].sub
+}
+
+async function checkIndexStatus() {
+  try {
+    const r = await fetch('/api/status')
+    const d = await r.json()
+    const dot = document.getElementById('dot-index')
+    const badge = document.getElementById('index-status-badge')
+    if (d.indexed) {
+      dot.className = 'status-dot dot-green'
+      badge.style.display = 'block'
+      badge.textContent = `✓ ${d.repo_count || 0} repo${(d.repo_count || 0) !== 1 ? 's' : ''} indexed`
+    } else {
+      dot.className = 'status-dot dot-gray'
+      badge.style.display = 'none'
+    }
+  } catch {}
+}
+
+checkIndexStatus()
+
+async function runIndex() {
+  const rawPaths = document.getElementById('repo-path').value.trim()
+  const repoPaths = rawPaths.split(/[\n,]+/).map(s => s.trim()).filter(Boolean)
+  const reset = document.getElementById('reset-chk').checked
+  const btn = document.getElementById('index-btn')
+  const log = document.getElementById('index-log')
+
+  if (!repoPaths.length) { log.innerHTML = '<span class="err">Please enter at least one repo path.</span>'; return }
+
+  btn.disabled = true
+  btn.innerHTML = '<span class="spinner"></span> Indexing…'
+  log.innerHTML = `<span class="info">Starting indexer for ${repoPaths.length} repo(s)…</span>\n`
+
+  try {
+    const r = await fetch('/api/index', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ repo_paths: repoPaths, reset })
+    })
+    const d = await r.json()
+    if (d.error) {
+      log.innerHTML += `<span class="err">${escHtml(d.error)}</span>`
+    } else {
+      log.innerHTML += `<span class="ok">${escHtml(d.message)}</span>`
+      checkIndexStatus()
+    }
+  } catch (e) {
+    log.innerHTML += `<span class="err">Network error: ${e.message}\nMake sure server.py is running.</span>`
+  }
+
+  btn.disabled = false
+  btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><polygon points="5 3 19 12 5 21 5 3"/></svg> Run Indexer'
+}
+
+/* ── Tag input ── */
+const tagInput = document.getElementById('tag-input')
+
+tagInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter' || e.key === ',') {
+    e.preventDefault()
+    addTagFromInput()
+  } else if (e.key === 'Backspace' && tagInput.value === '' && tags.length) {
+    removeTag(tags[tags.length - 1])
+  }
+})
+
+tagInput.addEventListener('paste', e => {
+  e.preventDefault()
+  const text = e.clipboardData.getData('text')
+  text.split(/[\n,]+/).map(s => s.trim()).filter(Boolean).forEach(addTag)
+})
+
+function addTagFromInput() {
+  const v = tagInput.value.replace(/,$/, '').trim()
+  if (v) addTag(v)
+  tagInput.value = ''
+}
+
+function addTag(val) {
+  val = val.trim()
+  if (!val || tags.includes(val)) return
+  tags.push(val)
+  renderTags()
+}
+
+function removeTag(val) {
+  tags = tags.filter(t => t !== val)
+  renderTags()
+}
+
+function clearTags() { tags = []; renderTags() }
+
+function renderTags() {
+  const wrapper = document.getElementById('tag-wrapper')
+  wrapper.querySelectorAll('.tag').forEach(t => t.remove())
+  tags.forEach(t => {
+    const el = document.createElement('div')
+    el.className = 'tag'
+    el.innerHTML = `${escHtml(t)}<button onclick="removeTag('${escHtml(t)}')" title="Remove">×</button>`
+    wrapper.insertBefore(el, tagInput)
+  })
+  document.getElementById('tag-hint').textContent = `${tags.length} endpoint${tags.length !== 1 ? 's' : ''} added`
+}
+
+async function runQuery() {
+  addTagFromInput()
+  if (!tags.length) {
+    alert('Add at least one endpoint first.')
+    return
+  }
+
+  const useOllama = document.getElementById('use-ollama-chk').checked
+  const btn = document.getElementById('query-btn')
+  const logCard = document.getElementById('query-log-card')
+  const log = document.getElementById('query-log')
+
+  btn.disabled = true
+  btn.innerHTML = '<span class="spinner"></span> Scanning…'
+  logCard.style.display = 'block'
+  log.innerHTML = `<span class="info">Querying ${tags.length} endpoint(s) with static analysis${useOllama ? ' + Ollama enrichment' : ''}…\nThis may take 5–60 seconds.</span>\n`
+
+  try {
+    const r = await fetch('/api/query', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ endpoints: tags, use_ollama: useOllama })
+    })
+    const d = await r.json()
+
+    if (d.error) {
+      log.innerHTML += `<span class="err">${escHtml(d.error)}</span>`
+    } else {
+      allResults = d
+      const found = Object.values(d).filter(v => v.found).length
+      log.innerHTML += `<span class="ok">✓ Done! ${found}/${tags.length} endpoint(s) found. See Results tab.</span>`
+      renderResults(d)
+      showPanel('results')
+    }
+  } catch (e) {
+    log.innerHTML += `<span class="err">Error: ${e.message}</span>`
+  }
+
+  btn.disabled = false
+  btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg> Scan Endpoints'
+}
+
+function renderResults(data) {
+  const entries = Object.entries(data)
+  const found = entries.filter(([,v]) => v.found).length
+  const total = entries.length
+  const usages = entries.reduce((s,[,v]) => s + (v.usages||[]).length, 0)
+
+  document.getElementById('results-empty').style.display = 'none'
+  document.getElementById('results-content').style.display = 'block'
+
+  const statsEl = document.getElementById('stats-bar')
+  statsEl.innerHTML = `
+    <div class="stat"><div class="stat-val blue">${total}</div><div class="stat-label">Endpoints scanned</div></div>
+    <div class="stat"><div class="stat-val green">${found}</div><div class="stat-label">Found</div></div>
+    <div class="stat"><div class="stat-val red">${total - found}</div><div class="stat-label">Not found</div></div>
+    <div class="stat"><div class="stat-val">${usages}</div><div class="stat-label">Total usages</div></div>
+  `
+
+  const badge = document.getElementById('results-count')
+  badge.style.display = 'block'
+  badge.textContent = total
+
+  const grid = document.getElementById('results-grid')
+  grid.innerHTML = ''
+
+  entries.forEach(([ep, result]) => {
+    const card = document.createElement('div')
+    card.className = 'result-card'
+
+    const bodyId = 'body-' + Math.random().toString(36).slice(2)
+
+    card.innerHTML = `
+      <div class="result-header" onclick="toggleBody('${bodyId}')">
+        <span class="result-badge ${result.found ? 'badge-found' : 'badge-notfound'}">${result.found ? 'FOUND' : 'NOT FOUND'}</span>
+        <span class="result-endpoint">${escHtml(ep)}</span>
+        <span class="result-summary">${escHtml(result.summary || '')}</span>
+      </div>
+      <div class="result-body ${result.found ? '' : 'hidden'}" id="${bodyId}">
+        ${(result.usages || []).map(u => renderUsage(u)).join('') || '<div style="color:var(--muted);font-size:13px">No usages found in indexed code.</div>'}
+      </div>
+    `
+    grid.appendChild(card)
+  })
+}
+
+function renderUsage(u) {
+  const req = u.request || {}
+  const res = u.response || {}
+  const allReqKeys = { ...(req.headers||{}), ...(req.query_params||{}), ...(req.body||{}) }
+  const resKeys = res.keys || {}
+  const repoLabel = u.repo_name ? `Repo: ${u.repo_name}` : ''
+
+  return `
+    <div class="usage-block">
+      <div class="usage-header">
+        <span class="method-badge">${escHtml(u.method || 'HTTP')}</span>
+        <span class="method-badge" style="background:var(${u.usage_type === 'inbound' ? '--green-dim' : '--amber-dim'});color:var(${u.usage_type === 'inbound' ? '--green' : '--amber'})">${escHtml(u.usage_type || 'usage')}</span>
+        ${repoLabel ? `<span class="file-path">${escHtml(repoLabel)}</span>` : ''}
+        <span class="file-path">${escHtml(u.file || '')}</span>
+        <span class="fn-name">${escHtml(u.function || '')}()</span>
+        <div class="endpoint-path">URL Path: ${escHtml(u.endpoint || 'Not resolved')}</div>
+      </div>
+      <div class="usage-body">
+        <div class="kv-section">
+          <h4>Request keys</h4>
+          ${Object.keys(allReqKeys).length ? Object.entries(allReqKeys).map(([k,v]) => `
+            <div class="kv-row">
+              <span class="kv-key">${escHtml(k)}</span>
+              <span class="kv-val">${escHtml(formatValue(v))}</span>
+            </div>`).join('') : '<div style="color:var(--muted);font-size:12px">None detected</div>'}
+        </div>
+        <div class="kv-section">
+          <h4>Response keys</h4>
+          ${Object.keys(resKeys).length ? Object.entries(resKeys).map(([k,v]) => `
+            <div class="kv-row">
+              <span class="kv-key">${escHtml(k)}</span>
+              <span class="kv-val">${escHtml(formatValue(v))}</span>
+            </div>`).join('') : '<div style="color:var(--muted);font-size:12px">None detected</div>'}
+        </div>
+      </div>
+      ${u.notes ? `<div style="padding:8px 14px 10px;font-size:12px;color:var(--muted);border-top:1px solid var(--border)">📝 ${escHtml(u.notes)}</div>` : ''}
+    </div>
+  `
+}
+
+function toggleBody(id) {
+  const el = document.getElementById(id)
+  el.classList.toggle('hidden')
+}
+
+function formatValue(value) {
+  return typeof value === 'object' && value !== null
+    ? JSON.stringify(value)
+    : String(value)
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')
+}
+</script>
+</body>
+</html>

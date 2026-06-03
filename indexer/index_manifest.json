@@ -1,0 +1,36 @@
+{
+  "repos": [
+    {
+      "repo_path": "/home/tejas/Master_repo/inv-mgmt",
+      "repo_name": "inv-mgmt",
+      "file_count": 56,
+      "chunk_count": 418
+    },
+    {
+      "repo_path": "/home/tejas/Master_repo/reporting-service-bureau",
+      "repo_name": "reporting-service-bureau",
+      "file_count": 25,
+      "chunk_count": 144
+    },
+    {
+      "repo_path": "/home/tejas/Master_repo/rufilo-alternate-data-model-python",
+      "repo_name": "rufilo-alternate-data-model-python",
+      "file_count": 342,
+      "chunk_count": 1573
+    },
+    {
+      "repo_path": "/home/tejas/Master_repo/rufilo-doc-service-v2",
+      "repo_name": "rufilo-doc-service-v2",
+      "file_count": 38,
+      "chunk_count": 433
+    },
+    {
+      "repo_path": "/home/tejas/Master_repo/rufilo-location-service",
+      "repo_name": "rufilo-location-service",
+      "file_count": 25,
+      "chunk_count": 135
+    }
+  ],
+  "collection": "code_chunks",
+  "db_path": "/home/tejas/ml_learn/api-scanner/indexer/chroma_db"
+}

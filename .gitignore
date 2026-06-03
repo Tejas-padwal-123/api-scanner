@@ -1,0 +1,17 @@
+#Ignore vscode AI rules
+.github/instructions/codacy.instructions.md
+
+# ChromaDB generated data
+chroma_db/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# VS Code
+.vscode/
+
+# Environment variables
+.env
+.json
